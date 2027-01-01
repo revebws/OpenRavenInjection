@@ -1,0 +1,27 @@
+package io.github.raveninjection.client.event.game;
+
+import io.github.raveninjection.client.event.Cancelable;
+import io.github.raveninjection.client.event.Event;
+import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.MovingObjectPosition;
+
+@Cancelable
+public final class DrawBlockHighlightEvent extends Event {
+   public final RenderGlobal context;
+   public final EntityPlayer player;
+   public final MovingObjectPosition target;
+   public final int subID;
+   public final ItemStack currentItem;
+   public final float partialTicks;
+
+   public DrawBlockHighlightEvent(RenderGlobal context, EntityPlayer player, MovingObjectPosition target, int subID, ItemStack item, float partial) {
+      this.context = context;
+      this.player = player;
+      this.target = target;
+      this.subID = subID;
+      this.currentItem = item;
+      this.partialTicks = partial;
+   }
+}

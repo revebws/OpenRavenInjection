@@ -1,0 +1,62 @@
+package keystrokesmod.utility;
+
+import io.github.raveninjection.client.runtime.ChatMessageRuntime;
+import keystrokesmod.module.Module;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.ChatComponentText;
+
+public final class Chat {
+   private static final Minecraft mc = Minecraft.getMinecraft();
+   public static final String COLOR = "§";
+   public static final String PREFIX = "&7[&dR&7]&r ";
+   public static final char SECTION = '§';
+
+   private Chat() {
+   }
+
+   public static boolean inWorld() {
+      return mc.thePlayer != null && mc.theWorld != null;
+   }
+
+   public static String color(String s) {
+      return s.isEmpty() ? s : s.replace("&", "§");
+   }
+
+   public static String strip(String s) {
+      if (s != null && !s.isEmpty()) {
+         StringBuilder sb = new StringBuilder(s.length());
+         boolean skip = false;
+
+         for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (skip) {
+               skip = false;
+            } else if (c == 167) {
+               skip = true;
+            } else if (c > 20 && c < 127) {
+               sb.append(c);
+            }
+         }
+
+         return sb.toString();
+      } else {
+         return "";
+      }
+   }
+
+   public static void print(String s) {
+      if (inWorld()) {
+         ChatMessageRuntime.message(mc.thePlayer, new ChatComponentText(color("&7[&dR&7]&r " + s)));
+      }
+   }
+
+   public static void moduleMessage(Module m, String s) {
+      print("&b" + m.getDisplayName() + "&7: &r" + s);
+   }
+
+   public static void raw(String s) {
+      if (inWorld()) {
+         ChatMessageRuntime.message(mc.thePlayer, new ChatComponentText(color(s)));
+      }
+   }
+}

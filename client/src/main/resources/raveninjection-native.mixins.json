@@ -1,0 +1,36 @@
+{
+  "required": true,
+  "package": "io.github.raveninjection.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ArgentumEffectsMixin",
+    "ArgentumVisibilityMixin",
+    "ClientLifecycleMixin",
+    "ContainerAccess",
+    "LightmapMixin",
+    "NativeFrameMixin",
+    "NativeScreenMixin",
+    "NativeWorldMixin",
+    "NativeLivingMixin",
+    "NativeMobMixin",
+    "NativePlayerMixin",
+    "NativeLivingRenderMixin",
+    "NativePlayerRenderMixin",
+    "NativeSelectionMixin",
+    "ChatPacketAccess",
+    "NativeChatMixin",
+    "NativeDisconnectMixin",
+    "NativeClientChatMixin",
+    "NativePlayerTickMixin",
+    "PacketEncoderDiagnosticsMixin",
+    "ProtocolConnectMixin",
+    "MultiplayerProtocolMixin",
+    "GuiScreenButtonAccess",
+    "GuiConnectingAccess",
+    "NetworkManagerViaAccess",
+    "NetworkManagerViaMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,4 @@
+Ported from the user-provided Modern-Lazify-main.zip.
+Modern-Lazify credits the original Forge Lazify mod to abusez.
+The stats models, provider parsing, gameplay tracking, appearance settings and HUD layouts come from that source.
+The native module, Minecraft 1.8.9 rendering/input adapters and Java 8 HTTP transport are part of this port.

@@ -1,0 +1,38 @@
+plugins { id 'java' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.compilerArgs += ['-parameters', '-proc:none', '-nowarn']
+    options.fork = true
+    options.forkOptions.memoryMaximumSize = '2g'
+}
+dependencies {
+    // Libraries shipped inside the payload (relocated ViaVersion, LWJGL Vulkan, fastutil, gson...)
+    compileOnly files("$rootDir/libs/client-libs.jar")
+    compileOnly files("$rootDir/libs/agent-libs.jar")
+    compileOnly project(':hooks')
+    compileOnly files(rootProject.tasks.named('minecraftJar'))
+    compileOnly 'net.fabricmc:fabric-loader:0.19.3'
+    compileOnly 'org.jetbrains:annotations:24.1.0'
+
+    // Minecraft 1.8.9 libraries, provided by the game
+    compileOnly 'com.mojang:authlib:1.5.21'
+    compileOnly 'com.mojang:realms:1.7.59'
+    compileOnly 'com.google.guava:guava:17.0'
+    compileOnly 'com.google.code.gson:gson:2.2.4'
+    compileOnly 'io.netty:netty-all:4.0.23.Final'
+    compileOnly 'org.apache.commons:commons-lang3:3.3.2'
+    compileOnly 'commons-io:commons-io:2.4'
+    compileOnly 'commons-codec:commons-codec:1.9'
+    compileOnly 'org.apache.httpcomponents:httpclient:4.3.3'
+    compileOnly 'org.apache.httpcomponents:httpcore:4.3.2'
+    compileOnly 'org.apache.logging.log4j:log4j-api:2.0-beta9'
+    compileOnly 'org.apache.logging.log4j:log4j-core:2.0-beta9'
+    compileOnly 'com.paulscode:soundsystem:20120107'
+    compileOnly 'com.paulscode:codecjorbis:20101023'
+    compileOnly 'com.ibm.icu:icu4j-core-mojang:51.2'
+    compileOnly 'net.java.dev.jna:jna:3.4.0'
+    compileOnly 'net.java.dev.jna:platform:3.4.0'
+    compileOnly 'org.lwjgl.lwjgl:lwjgl:2.9.4-nightly-20150209'
+    compileOnly 'org.lwjgl.lwjgl:lwjgl_util:2.9.4-nightly-20150209'
+}

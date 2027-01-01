@@ -1,0 +1,119 @@
+package keystrokesmod.module.impl.render;
+
+import io.github.raveninjection.client.event.EventPriority;
+import io.github.raveninjection.client.event.SubscribeEvent;
+import io.github.raveninjection.client.event.game.RenderWorldLastEvent;
+import keystrokesmod.mixin.impl.accessor.IAccessorPlayerControllerMP;
+import keystrokesmod.module.Module;
+import keystrokesmod.module.ModuleManager;
+import keystrokesmod.module.Module.category;
+import keystrokesmod.module.setting.impl.ButtonSetting;
+import keystrokesmod.module.setting.impl.SliderSetting;
+import keystrokesmod.utility.BlockUtils;
+import keystrokesmod.utility.Utils;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.util.BlockPos;
+import net.minecraft.util.MovingObjectPosition.MovingObjectType;
+import org.lwjgl.opengl.GL11;
+
+public class BreakProgress extends Module {
+   private SliderSetting mode;
+   private ButtonSetting manual;
+   private ButtonSetting bedAura;
+   private ButtonSetting fadeIn;
+   private String[] MODES = new String[]{"Percentage", "Second", "Decimal"};
+   private float progress;
+   private BlockPos block;
+   private String progressStr;
+
+   public BreakProgress() {
+      super("BreakProgress", category.render);
+      this.liteModule = true;
+      this.registerSetting(this.mode = new SliderSetting("Mode", 0, this.MODES));
+      this.registerSetting(this.manual = new ButtonSetting("Show manual", true));
+      this.registerSetting(this.bedAura = new ButtonSetting("Show BedAura", true));
+      this.registerSetting(this.fadeIn = new ButtonSetting("Fade in", false));
+   }
+
+   @SubscribeEvent(priority = EventPriority.HIGHEST)
+   public void onRenderWorld(RenderWorldLastEvent e) {
+      if (this.progress != 0.0F && this.block != null && Utils.nullCheck()) {
+         double x = this.block.getX() + 0.5 - mc.getRenderManager().viewerPosX;
+         double y = this.block.getY() + 0.5 - mc.getRenderManager().viewerPosY;
+         double z = this.block.getZ() + 0.5 - mc.getRenderManager().viewerPosZ;
+         GlStateManager.pushMatrix();
+         GlStateManager.translate((float)x, (float)y, (float)z);
+         GlStateManager.rotate(-mc.getRenderManager().playerViewY, 0.0F, 1.0F, 0.0F);
+         GlStateManager.rotate((mc.gameSettings.thirdPersonView == 2 ? -1 : 1) * mc.getRenderManager().playerViewX, 1.0F, 0.0F, 0.0F);
+         GlStateManager.scale(-0.02266667F, -0.02266667F, -0.02266667F);
+         GlStateManager.depthMask(false);
+         GlStateManager.disableDepth();
+         GL11.glEnable(3042);
+         int colorAlpha = Utils.mergeAlpha(-1, Math.max(10, (int)(255.0F * this.progress)));
+         mc.fontRendererObj
+            .drawString(this.progressStr, -mc.fontRendererObj.getStringWidth(this.progressStr) / 2, -3.0F, this.fadeIn.isToggled() ? colorAlpha : -1, true);
+         GL11.glDisable(3042);
+         GlStateManager.enableDepth();
+         GlStateManager.depthMask(true);
+         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+         GlStateManager.popMatrix();
+      }
+   }
+
+   private void setProgress() {
+      switch ((int)this.mode.getInput()) {
+         case 0:
+            this.progressStr = (int)(100.0 * (this.progress / 1.0)) + "%";
+            break;
+         case 1:
+            double timeLeft = Utils.round(
+               (1.0F - this.progress) / BlockUtils.getBlockHardness(BlockUtils.getBlock(this.block), mc.thePlayer.getHeldItem(), false, false) / 20.0, 1
+            );
+            this.progressStr = timeLeft == 0.0 ? "0" : timeLeft + "s";
+            break;
+         case 2:
+            this.progressStr = String.valueOf(Utils.round(this.progress, 2));
+      }
+   }
+
+   @Override
+   public void onUpdate() {
+      if (!mc.thePlayer.capabilities.isCreativeMode && mc.thePlayer.capabilities.allowEdit) {
+         if (this.bedAura.isToggled() && ModuleManager.bedAura != null && ModuleManager.bedAura.isEnabled()) {
+            BlockPos ap = ModuleManager.bedAura.getAuraTargetPos();
+            float bp = ModuleManager.bedAura.getAuraBreakProgress();
+            if (ap != null && bp > 0.0F) {
+               this.progress = Math.min(1.0F, bp);
+               this.block = ap;
+               this.setProgress();
+               return;
+            }
+         }
+
+         if (this.manual.isToggled() && mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectType.BLOCK) {
+            this.progress = ((IAccessorPlayerControllerMP)mc.playerController).getCurBlockDamageMP();
+            if (this.progress == 0.0F) {
+               this.resetVariables();
+            } else {
+               this.block = mc.objectMouseOver.getBlockPos();
+               this.setProgress();
+            }
+         } else {
+            this.resetVariables();
+         }
+      } else {
+         this.resetVariables();
+      }
+   }
+
+   @Override
+   public void onDisable() {
+      this.resetVariables();
+   }
+
+   private void resetVariables() {
+      this.progress = 0.0F;
+      this.block = null;
+      this.progressStr = "";
+   }
+}

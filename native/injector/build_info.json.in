@@ -1,0 +1,1 @@
+{"version":"@RAVEN_VERSION@","channel":"release","autoUpdate":@RAVEN_AUTO_UPDATE@,"repository":"@RAVEN_REPOSITORY@","bridgeProtocol":1}

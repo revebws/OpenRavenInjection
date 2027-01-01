@@ -1,0 +1,6 @@
+accessWidener v2 named
+accessible field net/minecraft/entity/EntityLiving tasks Lnet/minecraft/entity/ai/EntityAITasks;
+accessible field net/minecraft/entity/EntityList stringToClassMapping Ljava/util/Map;
+accessible field net/minecraft/util/EnumFacing HORIZONTALS [Lnet/minecraft/util/EnumFacing;
+accessible field net/minecraft/util/EnumFacing VALUES [Lnet/minecraft/util/EnumFacing;
+accessible field net/minecraft/client/Minecraft mcDefaultResourcePack Lnet/minecraft/client/resources/DefaultResourcePack;

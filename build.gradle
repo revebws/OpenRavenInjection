@@ -1,0 +1,157 @@
+import raven.MinecraftJar
+import raven.RelocateHelpers
+
+plugins { id 'java-base' }
+
+allprojects {
+    group = 'io.github.raveninjection'
+    version = ravenVersion
+    repositories {
+        mavenCentral()
+        maven { url 'https://libraries.minecraft.net/' }
+        maven { url 'https://maven.fabricmc.net/' }
+        maven { url 'https://maven.minecraftforge.net/' }
+    }
+    tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+}
+
+configurations { jvmdowngrader { transitive = false } }
+dependencies { jvmdowngrader 'xyz.wagyourtail.jvmdowngrader:jvmdowngrader:2.0.1:all' }
+
+// ---------------------------------------------------------------- Minecraft
+tasks.register('minecraftJar', MinecraftJar) {
+    mappings = file('agent/src/main/resources/runtime/mcp-gen2.tiny.gz')
+    accessWidener = file('client/src/main/resources/raveninjection.accesswidener')
+    output = layout.buildDirectory.file('minecraft/minecraft-1.8.9-named.jar')
+}
+
+// ---------------------------------------------------------------- payloads embedded in the injector
+def payload = layout.buildDirectory.dir('payload')
+
+tasks.register('agentPayload', Jar) {
+    description = 'Java agent, Mixin runtime and mappings (resource 104)'
+    destinationDirectory = payload
+    archiveFileName = 'agent.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from project(':agent').sourceSets.main.output
+    from zipTree('libs/agent-libs.jar')
+    manifest {
+        attributes 'Agent-Class': 'io.github.raveninjection.bootstrap.IsolatedEntry',
+                   'Premain-Class': 'io.github.raveninjection.bootstrap.IsolatedEntry',
+                   'Can-Retransform-Classes': 'true',
+                   'Can-Redefine-Classes': 'true'
+    }
+}
+
+tasks.register('hooksPayload', Jar) {
+    description = 'Classes defined inside the game class loader (resource 105)'
+    destinationDirectory = payload
+    archiveFileName = 'hooks.jar'
+    from project(':hooks').sourceSets.main.output
+    // Mixin's CallbackInfo family without its ASM-dependent methods: the game class loader
+    // cannot see the agent's ASM under Forge, so the full classes of agent-libs.jar do not work here.
+    from zipTree('libs/hooks-libs.jar')
+}
+
+// The client is written in Java 17 and rewritten to Java 8 bytecode, like the original build.
+tasks.register('downgradeClient', JavaExec) {
+    def input = project(':client').tasks.named('jar')
+    def output = layout.buildDirectory.file('downgrade/client-java8.jar')
+    dependsOn input
+    inputs.files(input)
+    outputs.file(output)
+    classpath = configurations.jvmdowngrader
+    mainClass = 'xyz.wagyourtail.jvmdg.cli.Main'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    workingDir = layout.buildDirectory.dir('downgrade').get().asFile
+    doFirst {
+        workingDir.mkdirs()
+        // ThreadLocalRandom and SplittableRandom already have their range methods in Java 8, but the
+        // Java 17 helpers would replace them. Without helpers, java.util.Random itself has no
+        // nextInt(min, max) in game: use ThreadLocalRandom for that.
+        def stubs = 'Lxyz/wagyourtail/jvmdg/j17/stub/java_base/'
+        args = ['-c', '52', '--logLevel', 'warn', 'debug',
+                '--skipStub', stubs + 'J_U_Random;', '--skipStub', stubs + 'J_U_R_RandomGenerator;', 'downgrade',
+                '--target', input.get().archiveFile.get().asFile.path, '-',
+                '--classpath', project(':client').sourceSets.main.compileClasspath.asPath,
+                'shade', '--prefix', 'io/github/raveninjection/jvmdg/',
+                '--target', '-', output.get().asFile.path]
+    }
+}
+
+tasks.register('relocateHelpers', RelocateHelpers) {
+    dependsOn 'downgradeClient'
+    input = layout.buildDirectory.file('downgrade/client-java8.jar')
+    libraries.from 'libs/client-libs.jar'
+    prefix = 'io/github/raveninjection/jvmdg/'
+    output = layout.buildDirectory.file('downgrade/client-relocated.jar')
+}
+
+tasks.register('clientPayload', Jar) {
+    description = 'The client itself and its libraries (resource 106)'
+    destinationDirectory = payload
+    archiveFileName = 'client.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from zipTree(tasks.named('relocateHelpers').flatMap { it.output })
+    from zipTree('libs/client-libs.jar')
+    zip64 = true
+}
+
+tasks.register('forgeLoader', Jar) {
+    description = 'Forge mod without its payload, which the injector adds on install (resource 108)'
+    destinationDirectory = payload
+    archiveFileName = 'forge-loader.jar'
+    from project(':forge').sourceSets.main.output
+}
+
+// ---------------------------------------------------------------- native part and final exe
+def findCmake = {
+    def candidates = (System.getenv('PATH') ?: '').split(File.pathSeparator).collect { new File(it, 'cmake.exe') }
+    [System.getenv('ProgramFiles'), System.getenv('ProgramFiles(x86)')].findAll().each { root ->
+        candidates << new File(root, 'CMake/bin/cmake.exe')
+        ['2022', '18', '2019'].each { year ->
+            ['BuildTools', 'Community', 'Professional', 'Enterprise'].each { edition ->
+                candidates << new File(root, "Microsoft Visual Studio/$year/$edition/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe")
+            }
+        }
+    }
+    def found = candidates.find { it.isFile() }
+    if (!found) throw new GradleException('CMake was not found. Install the "Desktop development with C++" workload of Visual Studio Build Tools.')
+    found.path
+}
+
+tasks.register('nativeBuild') {
+    description = 'Compiles RavenBridge.dll and RavenInjection.exe'
+    dependsOn 'agentPayload', 'hooksPayload', 'clientPayload', 'forgeLoader'
+    def buildDir = layout.buildDirectory.dir('native').get().asFile
+    def payloadDir = payload.get().asFile
+    def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    inputs.dir('native')
+    inputs.dir(payloadDir)
+    inputs.properties(version: ravenVersion, repository: updateRepository, autoUpdate: autoUpdate)
+    outputs.file(new File(buildDir, 'Release/RavenInjection.exe'))
+    doLast {
+        def cmake = findCmake()
+        exec {
+            commandLine cmake, '-S', file('native').path, '-B', buildDir.path, '-A', 'x64',
+                "-DRAVEN_VERSION=$ravenVersion", "-DRAVEN_REPOSITORY=$updateRepository", "-DRAVEN_AUTO_UPDATE=$autoUpdate",
+                "-DRAVEN_PAYLOAD=${payloadDir.path.replace('\\', '/')}",
+                "-DRAVEN_JDK=${jdk.get().metadata.installationPath.asFile.path.replace('\\', '/')}"
+        }
+        exec { commandLine cmake, '--build', buildDir.path, '--config', 'Release', '--parallel' }
+    }
+}
+
+tasks.register('dist', Copy) {
+    group = 'build'
+    description = 'Builds the single dist/RavenInjection.exe'
+    dependsOn 'nativeBuild'
+    from layout.buildDirectory.file('native/Release/RavenInjection.exe')
+    into 'dist'
+}
+defaultTasks 'dist'
+tasks.named('build') { dependsOn 'dist' }

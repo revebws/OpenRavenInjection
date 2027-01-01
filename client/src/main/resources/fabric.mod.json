@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "raveninjection",
+  "version": "1.2.15+build.17.rev.10",
+  "name": "RavenInjection",
+  "description": "RavenInjection client for Minecraft 1.8.9.",
+  "environment": "client",
+  "license": "MIT",
+  "entrypoints": {
+    "client": [
+      "io.github.raveninjection.client.RavenInjection"
+    ]
+  },
+  "mixins": [
+    "raveninjection.mixins.json",
+    "raveninjection-native.mixins.json",
+    "com/tires/tires.mixins.json"
+  ],
+  "accessWidener": "raveninjection.accesswidener",
+  "depends": {
+    "minecraft": "1.8.9",
+    "java": ">=25",
+    "fabricloader": ">=0.19.5"
+  }
+}

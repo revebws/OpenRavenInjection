@@ -1,0 +1,10 @@
+#pragma once
+#define RID_ICON 1
+#define RID_FONT_REGULAR 101
+#define RID_FONT_SEMIBOLD 102
+#define RID_BRIDGE 103
+#define RID_AGENT 104
+#define RID_HOOKS 105
+#define RID_CLIENT 106
+#define RID_BUILD_INFO 107
+#define RID_FORGE_LOADER 108

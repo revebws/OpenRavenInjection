@@ -1,0 +1,11 @@
+{
+  "package": "com.tires.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "MixinMainMenu",
+    "MixinMinecraft"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,36 @@
+#include <windows.h>
+#include "@CMAKE_CURRENT_SOURCE_DIR@/injector/resource_ids.h"
+
+RID_ICON ICON "@CMAKE_CURRENT_SOURCE_DIR@/injector/assets/icon.ico"
+1 RT_MANIFEST "@CMAKE_CURRENT_SOURCE_DIR@/injector/assets/app.manifest"
+
+RID_FONT_REGULAR RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/injector/assets/Inter-Regular.ttf"
+RID_FONT_SEMIBOLD RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/injector/assets/Inter-SemiBold.ttf"
+RID_BRIDGE RCDATA "@CMAKE_CURRENT_BINARY_DIR@/RavenBridge.dll"
+RID_AGENT RCDATA "@RAVEN_PAYLOAD@/agent.jar"
+RID_HOOKS RCDATA "@RAVEN_PAYLOAD@/hooks.jar"
+RID_CLIENT RCDATA "@RAVEN_PAYLOAD@/client.jar"
+RID_BUILD_INFO RCDATA "@CMAKE_CURRENT_BINARY_DIR@/build_info.json"
+RID_FORGE_LOADER RCDATA "@RAVEN_PAYLOAD@/forge-loader.jar"
+
+1 VERSIONINFO
+FILEVERSION @RAVEN_MAJOR@,@RAVEN_MINOR@,@RAVEN_PATCH@,0
+PRODUCTVERSION @RAVEN_MAJOR@,@RAVEN_MINOR@,@RAVEN_PATCH@,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "FileDescription", "RavenInjection"
+      VALUE "FileVersion", "@RAVEN_VERSION@"
+      VALUE "ProductName", "RavenInjection"
+      VALUE "ProductVersion", "@RAVEN_VERSION@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

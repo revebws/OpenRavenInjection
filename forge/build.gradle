@@ -1,0 +1,23 @@
+plugins { id 'java' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
+
+// Only Forge's own (never obfuscated) classes are used, so no remapping is needed.
+dependencies {
+    compileOnly('net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9:universal') { transitive = false }
+    compileOnly 'org.apache.logging.log4j:log4j-api:2.0-beta9'
+}
+
+def expandVersion = tasks.register('expandVersion', Copy) {
+    from 'src/main/java'
+    into layout.buildDirectory.dir('generated/java')
+    filter { it.replace('${version}', project.version.toString()) }
+    inputs.property('version', project.version)
+}
+tasks.named('compileJava', JavaCompile) {
+    source = expandVersion
+    options.release = 8
+}
+tasks.named('processResources') {
+    inputs.property('version', project.version)
+    filesMatching('mcmod.info') { expand version: project.version }
+}

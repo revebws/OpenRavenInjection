@@ -1,0 +1,4 @@
+plugins { id 'java' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
+tasks.withType(JavaCompile).configureEach { options.release = 8 }
+dependencies { compileOnly files("$rootDir/libs/agent-libs.jar") }

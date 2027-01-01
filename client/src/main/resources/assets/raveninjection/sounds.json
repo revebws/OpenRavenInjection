@@ -1,0 +1,4 @@
+{
+  "toggle_enable": {"category":"master","sounds":["raveninjection:toggle_enable"]},
+  "toggle_disable": {"category":"master","sounds":["raveninjection:toggle_disable"]}
+}
